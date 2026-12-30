@@ -53,13 +53,15 @@ Ingress on this cluster uses path `/training-b` and class `kommander-traefik`. C
 | Training repo | `https://github.com/rich-p-ai/kvat-day2-lab.git` | Public repo; Argo CD can read it |
 | Reset context | `RESET_LAB_ALLOWED_CONTEXT` | `sup-k8s-dkc01-admin@sup-k8s-dkc01` |
 
+The image `kvat/day2-demo:1.0.0` is preloaded on the dev node.
+
 The consultant applies `argocd/` on its own. Do not change the Argo CD `default` project on the day.
 
 ## Two sets of objects
 
 **Baseline** (consultant applies once, never deletes between labs): namespace and Pod Security labels, RoleBindings, ResourceQuota, LimitRange, default-deny NetworkPolicy and the DNS, same-namespace, and ingress allow policies. Files: `baseline/`.
 
-**Lab artifacts** (removed at cleanup): everything the labs create. Every object in this repo carries `kvat-lab: "true"`. Attendee manifests must carry the same label.
+**Lab artifacts** (removed at cleanup): everything the labs create. Day 2 lab objects carry `kvat-lab: "true"` and `kvat-day2: "true"`. Attendee manifests must carry the same labels.
 
 Attendees hold `edit` in `training-b`. That role cannot write a ResourceQuota and cannot patch a Namespace.
 
@@ -113,6 +115,15 @@ kubectl auth can-i delete deployments -n <prod-namespace> --as=<user> --as-group
 
 Repeat `--as-group` for every group. Any **yes** is a hard no-go.
 
+View is namespaced to `training-b` through RoleBinding `kvat-training-view`. Confirm:
+
+```bash
+kubectl auth can-i get pods -n training-b --as=<user> --as-group=<group>
+kubectl auth can-i get pods --all-namespaces --as=<user> --as-group=<group>
+```
+
+The first answer must be **yes**. The second must be **no**.
+
 4. Apply the AppProject, then create the Application (manual sync). Attendees do not create Applications.
 
 ```bash
@@ -142,6 +153,8 @@ Fallback namespace: point the Application at `argocd/application-training-a.yaml
 
 ---
 
+**Prerequisites:** git, kubectl, kustomize, curl, Docker (or the approved builder), and a kubeconfig from the consultant. GitHub: the consultant grants students write access before class. Only one pair changes `overlay/` at a time; other pairs take turns.
+
 ## 1. Welcome and access checks (10:30-10:40)
 
 1. Clone this repo: `git clone https://github.com/rich-p-ai/kvat-day2-lab.git` and `cd kvat-day2-lab`.
@@ -160,7 +173,7 @@ Check: clone, cluster read, and Argo CD view all work on your screen.
 2. Build with a version tag, never `latest`:
 
 ```bash
-docker build -t <registry>/<team>/day2-demo:1.0.0 app
+docker build -t <registry>/<team>/day2-demo:1.0.0-<your-name> app
 ```
 
 Use the approved builder if it is not `docker`. If the base image will not pull, use the image pre-staged in the approved registry.
@@ -168,12 +181,19 @@ Use the approved builder if it is not `docker`. If the base image will not pull,
 3. Run locally and check health:
 
 ```bash
-docker run --rm -p 8080:8080 <registry>/<team>/day2-demo:1.0.0
+docker run -d --rm --name day2-demo -p 8080:8080 <registry>/<team>/day2-demo:1.0.0-<your-name>
 curl -sS http://127.0.0.1:8080/healthz
 curl -sS http://127.0.0.1:8080/
+docker stop day2-demo
 ```
 
-4. Push to the approved registry path if push rights are ready. If the build or push is blocked, keep the pre-built image already named in the overlay and say so.
+4. Push to the approved registry path if push rights are ready:
+
+```bash
+docker push <registry>/<team>/day2-demo:1.0.0-<your-name>
+```
+
+If the build or push is blocked, keep the pre-built image already named in the overlay and say so.
 
 Check: `curl` to the health endpoint succeeds. If you pushed, the version tag is in the registry.
 
@@ -196,7 +216,7 @@ kustomize build overlay
 
 ```bash
 kubectl rollout status deploy/day2-demo -n <namespace> --timeout=120s
-kubectl get pods,svc,ingress -n <namespace> -l kvat-lab=true
+kubectl get pods,svc,ingress -n <namespace> -l kvat-lab=true,kvat-day2=true
 kubectl get endpointslice -n <namespace> -l kubernetes.io/service-name=day2-demo
 kubectl exec -n <namespace> deploy/day2-demo -- wget -T 3 -qO- http://day2-demo
 kubectl exec -n <namespace> deploy/day2-demo -- printenv GREETING
@@ -239,7 +259,7 @@ git push -u origin <your-name>/day2-demo-v2
 
 ```bash
 kubectl rollout status deploy/day2-demo -n <namespace> --timeout=120s
-kubectl get pods -n <namespace> -l kvat-lab=true
+kubectl get pods -n <namespace> -l kvat-lab=true,kvat-day2=true
 kubectl get deploy day2-demo -n <namespace> -o jsonpath='{.spec.replicas}{"\n"}'
 ```
 
@@ -253,20 +273,9 @@ If the app does not go OutOfSync after the merge, the Sync holder clicks Refresh
 
 ### Rollback by revert
 
-1. On `<git-branch>`, find the merge commit: `git log --oneline -5`
-2. Revert it (use the merge commit SHA from the pull request):
-
-```bash
-git checkout <git-branch>
-git pull
-git revert -m 1 <merge-commit-sha>
-git push origin <git-branch>
-```
-
-If your Git platform reverts through a pull request, open that revert PR, have another pair review it, and merge.
-
-3. Argo CD shows OutOfSync. Read the diff. The Sync holder syncs.
-4. Verify replicas are 2 again and `demo-version` is `"1"`:
+1. On GitHub, open the merged pull request and click **Revert**. Open the resulting pull request, have another pair review it, and merge it.
+2. Argo CD shows OutOfSync. Read the diff. The Sync holder syncs.
+3. Verify replicas are 2 again and `demo-version` is `"1"`:
 
 ```bash
 kubectl rollout status deploy/day2-demo -n <namespace> --timeout=120s
@@ -276,9 +285,9 @@ kubectl get pods -n <namespace> -l app=day2-demo -o jsonpath='{.items[0].metadat
 
 ### Drift
 
-5. The consultant makes one hand edit in `<namespace>` (demo only), for example a replica-count change with `kubectl scale`, or `kubectl edit` of a label. Attendees do not treat this as the fix path.
-6. Argo CD shows OutOfSync. Read the diff. Nothing reverts on its own: this app has no selfHeal.
-7. The Sync holder syncs. Git's version comes back.
+4. The consultant makes one hand edit in `<namespace>` (demo only), for example a replica-count change with `kubectl scale`, or `kubectl edit` of a label. Attendees do not treat this as the fix path.
+5. Argo CD shows OutOfSync. Read the diff. Nothing reverts on its own: this app has no selfHeal.
+6. The Sync holder syncs. Git's version comes back.
 
 Check: revert merged; OutOfSync, manual Sync, Synced and Healthy; hand edit shown as OutOfSync and put back by Sync.
 
@@ -329,33 +338,34 @@ A pod can be `Running` while the URL fails. Look at EndpointSlices and the Servi
 
 ## 8. Cleanup and debrief (2:40-3:00)
 
-Preferred cleanup is Git plus Sync with Prune, because Argo CD owns the objects.
+Preferred cleanup is Git plus a cascade delete of the Application, because Argo CD owns the objects.
 
-1. Revert any leftover lab commits on `<git-branch>` so `overlay` matches the starting overlay (2 replicas, `demo-version: "1"`, Service `targetPort` 8080).
-2. The Sync holder syncs Application `day2-demo` **with Prune**.
-3. Confirm:
+1. Revert any leftover lab commits through a pull request so `overlay` matches the starting overlay: 2 replicas, `demo-version: "1"`, Service `targetPort` 8080.
+2. The consultant deletes Application `day2-demo` in the Argo CD UI with the cascade option, which removes the lab resources, and leaves the AppProject.
+3. Recreate the Application before the next run with `kubectl apply -f argocd/application.yaml`.
+4. Confirm:
 
 ```bash
-kubectl get all,pvc,cm,ingress,pdb -n <namespace> -l kvat-lab=true
+kubectl get all,pvc,cm,ingress,pdb -n <namespace> -l kvat-lab=true,kvat-day2=true
 ```
 
 If GitOps sign-in failed and objects were applied by hand, or labeled leftovers remain, the consultant resets by label. Dry run first. Never `--all`. Never delete the namespace.
 
 ```bash
-export RESET_LAB_ALLOWED_CONTEXT="$(kubectl config current-context)"
+export RESET_LAB_ALLOWED_CONTEXT=sup-k8s-dkc01-admin@sup-k8s-dkc01
 sh scripts/reset-lab.sh <namespace>
 ```
 
 The same delete by hand:
 
 ```bash
-kubectl delete all,pvc,cm,ingress,pdb -l kvat-lab=true -n <namespace> --dry-run=server
+kubectl delete all,pvc,cm,ingress,pdb -l kvat-lab=true,kvat-day2=true -n <namespace> --dry-run=server
 # Read the list. It must hold only lab artifacts.
-kubectl delete all,pvc,cm,ingress,pdb -l kvat-lab=true -n <namespace>
+kubectl delete all,pvc,cm,ingress,pdb -l kvat-lab=true,kvat-day2=true -n <namespace>
 kubectl get all,pvc,cm,ingress,netpol,resourcequota,limitrange,pdb -n <namespace>
 ```
 
-After cleanup, expect the baseline plus `kube-root-ca.crt`. Leave the Application and AppProject in place unless the consultant is tearing the lab down. Delete those two Argo CD objects by name only if the consultant asks.
+After cleanup, expect the baseline plus `kube-root-ca.crt`. Leave the AppProject in place. Recreate Application `day2-demo` before the next run. Delete the AppProject by name only if the consultant asks.
 
 Debrief: write the repo layout, how to add a service, and how to roll back (revert the commit, then manual Sync).
 
