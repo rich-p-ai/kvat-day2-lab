@@ -1,0 +1,25 @@
+# Fallback overlay when only Day 1 namespace training-a is ready.
+# Confirm the quota has room for three more pods before the Sync.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: training-a
+resources:
+  - ../base
+images:
+  - name: nginxinc/nginx-unprivileged
+    newTag: "1.27-alpine"
+replicas:
+  - name: day2-demo
+    count: 2
+patches:
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: day2-demo
+        namespace: training-b
+      spec:
+        template:
+          metadata:
+            annotations:
+              demo-version: "1"

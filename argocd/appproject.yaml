@@ -1,0 +1,44 @@
+# Training AppProject for Day 2. Consultant applies this once.
+# Do not change the Argo CD default project on the day.
+# sourceRepos: fill TRAINING-REPO-URL. Destination is training-b only.
+# No cluster-scoped resources. Quota, LimitRange, NetworkPolicy, Role,
+# and RoleBinding stay blocked so the baseline cannot be rewritten by a sync.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: training-b
+  namespace: argocd
+  labels:
+    kvat-lab: "true"
+    kvat-day2: "true"
+spec:
+  description: KVAT Day 2 Track B training. Manual sync only. Destination training-b.
+  sourceRepos:
+    - TRAINING-REPO-URL
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: training-b
+  clusterResourceWhitelist: []
+  namespaceResourceBlacklist:
+    - group: ""
+      kind: ResourceQuota
+    - group: ""
+      kind: LimitRange
+    - group: networking.k8s.io
+      kind: NetworkPolicy
+    - group: rbac.authorization.k8s.io
+      kind: Role
+    - group: rbac.authorization.k8s.io
+      kind: RoleBinding
+  roles:
+    - name: sync
+      policies:
+        - p, proj:training-b:sync, applications, sync, training-b/*, allow
+        - p, proj:training-b:sync, applications, get, training-b/*, allow
+      groups:
+        - SYNC-HOLDER-SSO-GROUP
+    - name: attendees
+      policies:
+        - p, proj:training-b:attendees, applications, get, training-b/*, allow
+      groups:
+        - ATTENDEE-SSO-GROUP

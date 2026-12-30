@@ -1,0 +1,135 @@
+# Sample day2-demo app. ConfigMap, Deployment, Service, Ingress, PDB.
+# Passes Pod Security restricted. Image is the Day 1 fallback; retarget
+# to the approved mirror, or to REGISTRY/TEAM/day2-demo:1.0.0 after Module 2.
+# If the registry needs a pull secret, add imagePullSecrets in the overlay.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: day2-demo
+  namespace: training-b
+  labels:
+    app: day2-demo
+    kvat-lab: "true"
+    kvat-day2: "true"
+data:
+  greeting: hello
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: day2-demo
+  namespace: training-b
+  labels:
+    app: day2-demo
+    kvat-lab: "true"
+    kvat-day2: "true"
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: day2-demo
+  template:
+    metadata:
+      labels:
+        app: day2-demo
+        kvat-lab: "true"
+        kvat-day2: "true"
+      annotations:
+        demo-version: "1"
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: nginxinc/nginx-unprivileged:1.27-alpine
+          ports:
+            - containerPort: 8080
+          env:
+            - name: GREETING
+              valueFrom:
+                configMapKeyRef:
+                  name: day2-demo
+                  key: greeting
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: day2-demo
+  namespace: training-b
+  labels:
+    app: day2-demo
+    kvat-lab: "true"
+    kvat-day2: "true"
+spec:
+  selector:
+    app: day2-demo
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: day2-demo
+  namespace: training-b
+  labels:
+    app: day2-demo
+    kvat-lab: "true"
+    kvat-day2: "true"
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: REPLACE_ME_INGRESS_HOST
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: day2-demo
+                port:
+                  number: 80
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: day2-demo
+  namespace: training-b
+  labels:
+    app: day2-demo
+    kvat-lab: "true"
+    kvat-day2: "true"
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: day2-demo

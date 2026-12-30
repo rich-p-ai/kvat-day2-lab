@@ -1,0 +1,7 @@
+# Local render of the training AppProject and Application.
+# Apply these objects on their own. Do not add them to a live app-of-apps.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - appproject.yaml
+  - application.yaml

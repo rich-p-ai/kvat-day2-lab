@@ -1,0 +1,23 @@
+# Fallback Application when the lab runs in training-a.
+# Use only if training-b is not ready. Add training-a to the AppProject
+# destinations before the consultant creates this Application.
+# Manual sync only. Path overlay-training-a.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: day2-demo
+  namespace: argocd
+  labels:
+    kvat-lab: "true"
+    kvat-day2: "true"
+    app.kubernetes.io/part-of: kvat-nkp
+spec:
+  project: training-b
+  source:
+    repoURL: TRAINING-REPO-URL
+    targetRevision: main
+    path: overlay-training-a
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: training-a
+  # no syncPolicy block: manual sync only

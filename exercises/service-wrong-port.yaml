@@ -1,0 +1,24 @@
+# Module 5 planted fault: Service targetPort does not match the container.
+# Pods stay Running. Requests to the Service fail.
+# Consultant plants this through Git (copy onto the overlay or patch the
+# Service in base/app.yaml), then the Sync holder syncs.
+# Students find it with:
+#   kubectl get endpointslice -n training-b -l kubernetes.io/service-name=day2-demo
+#   kubectl get svc day2-demo -n training-b -o yaml
+# Fix by pull request: set targetPort back to 8080. Do not kubectl edit.
+apiVersion: v1
+kind: Service
+metadata:
+  name: day2-demo
+  namespace: training-b
+  labels:
+    app: day2-demo
+    kvat-lab: "true"
+    kvat-day2: "true"
+spec:
+  selector:
+    app: day2-demo
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8081

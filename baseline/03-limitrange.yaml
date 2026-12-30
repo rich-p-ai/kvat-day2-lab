@@ -1,0 +1,19 @@
+# Baseline. Default requests so a CPU and memory quota does not reject a
+# pod that omitted them. The sample deployment still sets its own requests.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: training-b-limits
+  namespace: training-b
+  labels:
+    kvat-lab: "true"
+    kvat-day2: "true"
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        cpu: 100m
+        memory: 128Mi
+      default:
+        cpu: 200m
+        memory: 256Mi

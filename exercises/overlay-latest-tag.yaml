@@ -1,0 +1,25 @@
+# Workshop Part 4 spare fault overlay: image tag set to latest.
+# Consultant plants this through Git. Students pin the tag by pull request.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: training-b
+resources:
+  - ../base
+images:
+  - name: nginxinc/nginx-unprivileged
+    newTag: latest
+replicas:
+  - name: day2-demo
+    count: 2
+patches:
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: day2-demo
+        namespace: training-b
+      spec:
+        template:
+          metadata:
+            annotations:
+              demo-version: "1"

@@ -1,0 +1,22 @@
+# Broken Service: selector matches no pods.
+# Pods stay Ready. The Service has no endpoints, so the URL fails.
+# Consultant plants this through Git, then the Sync holder syncs.
+# Students find it with:
+#   kubectl get endpointslice -n training-b -l kubernetes.io/service-name=day2-demo
+# Fix by pull request: set selector app back to day2-demo. Do not kubectl edit.
+apiVersion: v1
+kind: Service
+metadata:
+  name: day2-demo
+  namespace: training-b
+  labels:
+    app: day2-demo
+    kvat-lab: "true"
+    kvat-day2: "true"
+spec:
+  selector:
+    app: day2-missing
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080

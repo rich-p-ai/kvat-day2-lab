@@ -1,0 +1,20 @@
+# Pipeline starter for Day 2 Module 4. Copy into the CI tool KVAT chose.
+# This file is not an active workflow in this repo.
+# Stages: render, validate. Build and push stay on the named CI owner.
+# Tokens live in the CI secret store. Never commit them.
+# The pipeline does not apply to the cluster and does not hold cluster-admin.
+# After a merge, Argo CD shows OutOfSync. The Sync holder syncs by hand.
+name: day2-demo-render
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Render overlay
+        run: kustomize build overlay > /tmp/day2-demo.yaml
+      - name: Validate render
+        run: kubeconform -strict -summary /tmp/day2-demo.yaml

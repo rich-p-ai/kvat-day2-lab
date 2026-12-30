@@ -1,0 +1,24 @@
+# Training Application for day2-demo. Consultant creates this; attendees do not.
+# Manual sync only: no syncPolicy.automated, no selfHeal, no automated prune.
+# Prune is an explicit option on a manual Sync by the Sync holder.
+# Fill TRAINING-REPO-URL and confirm targetRevision and the destination cluster.
+# Path overlay matches this repo layout. This Application is applied on its own.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: day2-demo
+  namespace: argocd
+  labels:
+    kvat-lab: "true"
+    kvat-day2: "true"
+    app.kubernetes.io/part-of: kvat-nkp
+spec:
+  project: training-b
+  source:
+    repoURL: TRAINING-REPO-URL
+    targetRevision: main
+    path: overlay
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: training-b
+  # no syncPolicy block: manual sync only
