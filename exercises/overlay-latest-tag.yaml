@@ -6,7 +6,7 @@ namespace: training-b
 resources:
   - ../base
 images:
-  - name: nginxinc/nginx-unprivileged
+  - name: kvat/day2-demo
     newTag: latest
 replicas:
   - name: day2-demo

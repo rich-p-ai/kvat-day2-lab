@@ -6,8 +6,8 @@ namespace: training-a
 resources:
   - ../base
 images:
-  - name: nginxinc/nginx-unprivileged
-    newTag: "1.27-alpine"
+  - name: kvat/day2-demo
+    newTag: "1.0.0"
 replicas:
   - name: day2-demo
     count: 2
@@ -23,3 +23,20 @@ patches:
           metadata:
             annotations:
               demo-version: "1"
+  - patch: |-
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        name: day2-demo
+        namespace: training-b
+      spec:
+        rules:
+          - http:
+              paths:
+                - path: /training-a-day2
+                  pathType: Prefix
+                  backend:
+                    service:
+                      name: day2-demo
+                      port:
+                        number: 80

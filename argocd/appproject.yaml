@@ -1,6 +1,6 @@
 # Training AppProject for Day 2. Consultant applies this once.
 # Do not change the Argo CD default project on the day.
-# sourceRepos: fill TRAINING-REPO-URL. Destination is training-b only.
+# sourceRepos: Day 2 training repo. Destination is training-b only.
 # No cluster-scoped resources. Quota, LimitRange, NetworkPolicy, Role,
 # and RoleBinding stay blocked so the baseline cannot be rewritten by a sync.
 apiVersion: argoproj.io/v1alpha1
@@ -14,7 +14,7 @@ metadata:
 spec:
   description: KVAT Day 2 Track B training. Manual sync only. Destination training-b.
   sourceRepos:
-    - TRAINING-REPO-URL
+    - https://github.com/rich-p-ai/kvat-day2-lab.git
   destinations:
     - server: https://kubernetes.default.svc
       namespace: training-b
@@ -36,9 +36,9 @@ spec:
         - p, proj:training-b:sync, applications, sync, training-b/*, allow
         - p, proj:training-b:sync, applications, get, training-b/*, allow
       groups:
-        - SYNC-HOLDER-SSO-GROUP
+        - Nutanix_NKP_Admins
     - name: attendees
       policies:
         - p, proj:training-b:attendees, applications, get, training-b/*, allow
       groups:
-        - ATTENDEE-SSO-GROUP
+        - Nutanix_NKP_ReadOnly

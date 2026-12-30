@@ -1,7 +1,8 @@
 # Sample day2-demo app. ConfigMap, Deployment, Service, Ingress, PDB.
-# Passes Pod Security restricted. Image is the Day 1 fallback; retarget
-# to the approved mirror, or to REGISTRY/TEAM/day2-demo:1.0.0 after Module 2.
-# If the registry needs a pull secret, add imagePullSecrets in the overlay.
+# Passes Pod Security restricted. Image kvat/day2-demo:1.0.0 is the
+# Module 2 build, already seeded in the dev cluster registry.
+# Ingress class on this cluster is kommander-traefik. Path /training-b
+# is unique on the shared MetalLB address 10.150.120.11.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -49,7 +50,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: web
-          image: nginxinc/nginx-unprivileged:1.27-alpine
+          image: kvat/day2-demo:1.0.0
           ports:
             - containerPort: 8080
           env:
@@ -106,12 +107,11 @@ metadata:
     kvat-lab: "true"
     kvat-day2: "true"
 spec:
-  ingressClassName: traefik
+  ingressClassName: kommander-traefik
   rules:
-    - host: REPLACE_ME_INGRESS_HOST
-      http:
+    - http:
         paths:
-          - path: /
+          - path: /training-b
             pathType: Prefix
             backend:
               service:

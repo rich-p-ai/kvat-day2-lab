@@ -19,39 +19,39 @@ No credentials, tokens, or kubeconfigs belong in these files.
 
 ## Placeholders
 
-Fill these before the first lab. Search this repo for `REPLACE_ME`, `TRAINING-REPO-URL`, `SYNC-HOLDER-SSO-GROUP`, and `ATTENDEE-SSO-GROUP`.
+Cluster values for `sup-k8s-dkc01` are already filled in. Search this repo if a later cluster needs different values.
 
 | Placeholder | Where it is used | What to put there |
 |---|---|---|
 | `<your-name>` | Branch names | Your Git user or pair name, lowercase, no spaces |
-| `<training-repo-url>` | Clone URL; `TRAINING-REPO-URL` in `argocd/` | `https://github.com/rich-p-ai/kvat-day2-lab.git`, unless the consultant names another training repo |
-| `<git-branch>` | Application `targetRevision` | Usually `main`. Confirm before the first Sync |
+| `<training-repo-url>` | Clone URL; `argocd/` | `https://github.com/rich-p-ai/kvat-day2-lab.git` |
+| `<git-branch>` | Application `targetRevision` | `main` |
 | `<namespace>` | kubectl commands | `training-b`. Fallback: `training-a` |
-| `<registry>` | Image build and push | Approved registry host. Never type a real credential |
-| `<team>` | Image path | Team path on that registry |
-| `<ingress-host>` | `REPLACE_ME_INGRESS_HOST` in `base/app.yaml` | Hostname agreed with KVAT infrastructure |
-| `<image>` | Overlay `images` | `nginxinc/nginx-unprivileged:1.27-alpine`, or the approved mirror, or `<registry>/<team>/day2-demo:1.0.0` after Module 2 |
-| `<sync-holder>` | Who clicks Sync | Consultant, or the role KVAT names |
-| `<attendee-group>` | `REPLACE_ME_TRAINING_GROUP` in `baseline/01-rbac.yaml` | Group from `kubectl auth whoami` on a real test login. Keep the `oidc:` prefix when whoami shows it |
-| `<sync-holder-group>` | `SYNC-HOLDER-SSO-GROUP` | Argo CD SSO group that may Sync |
-| `<attendee-sso-group>` | `ATTENDEE-SSO-GROUP` | Argo CD SSO group with read-only Application access |
+| `<registry>` | Image build and push | Dev cluster registry. Never type a real credential |
+| `<team>` | Image path | `kvat` |
+| `<ingress-host>` | Ingress | No hostname. Path `/training-b` on `https://10.150.120.11/training-b` |
+| `<image>` | Overlay `images` | `kvat/day2-demo:1.0.0` |
+| `<sync-holder>` | Who clicks Sync | Consultant |
+| `<attendee-group>` | `baseline/01-rbac.yaml` | `oidc:Nutanix_NKP_ReadOnly` |
+| `<sync-holder-group>` | AppProject sync role | `Nutanix_NKP_Admins` |
+| `<attendee-sso-group>` | AppProject attendees role | `Nutanix_NKP_ReadOnly` |
 | `<prod-namespace>` | Access check | Production namespace named for the no-go test |
 | `<user>` / `<group>` | `kubectl auth can-i --as` | Strings from `kubectl auth whoami` |
 
-Replace `REPLACE_ME_INGRESS_HOST` before the first Sync if Ingress is in use. If the hostname is not ready, keep going with the Service and come back to Ingress.
+Ingress on this cluster uses path `/training-b` and class `kommander-traefik`. Curl `https://10.150.120.11/training-b`.
 
 ## Confirm before you apply
 
 | Item | Value in these files | Confirm on the cluster |
 |---|---|---|
-| Training group | `oidc:REPLACE_ME_TRAINING_GROUP` | Copy from `kubectl auth whoami`. Do not bind `Nutanix_NKP_Devs` |
-| Kubernetes minor | PSA `enforce-version=v1.36` | Pin the installed minor, or use `latest` |
-| Image | `nginxinc/nginx-unprivileged:1.27-alpine` | Air-gapped clusters: retarget every `image:` to the approved mirror |
-| Ingress class | `traefik` | `kubectl get ingressclass` |
-| Ingress host | `REPLACE_ME_INGRESS_HOST` | Hostname agreed with KVAT infrastructure |
-| Argo CD destination | `https://kubernetes.default.svc` | Confirm which cluster Argo CD targets |
-| Training repo | `TRAINING-REPO-URL` | The repo Argo CD is allowed to read |
-| Reset context | `RESET_LAB_ALLOWED_CONTEXT` | `kubectl config current-context` on the training cluster |
+| Training group | `oidc:Nutanix_NKP_ReadOnly` | Copy from `kubectl auth whoami`. Do not bind `Nutanix_NKP_Devs` |
+| Kubernetes minor | PSA `enforce-version=v1.36` | Installed version is v1.36.2 |
+| Image | `kvat/day2-demo:1.0.0` | Seeded in the dev cluster registry |
+| Ingress class | `kommander-traefik` | `kubectl get ingressclass` |
+| Ingress path | `/training-b` | `https://10.150.120.11/training-b` |
+| Argo CD destination | `https://kubernetes.default.svc` | Dev Argo CD is on `sup-k8s-dkc01` |
+| Training repo | `https://github.com/rich-p-ai/kvat-day2-lab.git` | Public repo; Argo CD can read it |
+| Reset context | `RESET_LAB_ALLOWED_CONTEXT` | `sup-k8s-dkc01-admin@sup-k8s-dkc01` |
 
 The consultant applies `argocd/` on its own. Do not change the Argo CD `default` project on the day.
 
@@ -202,7 +202,7 @@ kubectl exec -n <namespace> deploy/day2-demo -- wget -T 3 -qO- http://day2-demo
 kubectl exec -n <namespace> deploy/day2-demo -- printenv GREETING
 ```
 
-6. If `<ingress-host>` answers, curl `http://<ingress-host>/`. If it does not, record that and keep the Service check.
+6. Curl `https://10.150.120.11/training-b`. The page title is `day2-demo`.
 
 Check: two pods Ready, Service has endpoints, wget returns the page, `GREETING` is `hello`. Argo CD shows Synced and Healthy.
 

@@ -8,8 +8,8 @@ namespace: training-b
 resources:
   - ../base
 images:
-  - name: nginxinc/nginx-unprivileged
-    newTag: "1.27-alpine"
+  - name: kvat/day2-demo
+    newTag: "1.0.0"
 replicas:
   - name: day2-demo
     count: 2

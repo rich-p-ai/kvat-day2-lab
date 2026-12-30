@@ -14,7 +14,7 @@ metadata:
 spec:
   project: training-b
   source:
-    repoURL: TRAINING-REPO-URL
+    repoURL: https://github.com/rich-p-ai/kvat-day2-lab.git
     targetRevision: main
     path: overlay-training-a
   destination:

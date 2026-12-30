@@ -1,7 +1,6 @@
 # Baseline RBAC for Day 2 Track B.
-# Replace every REPLACE_ME_TRAINING_GROUP with the attendee training group
-# copied from `kubectl auth whoami` on a real test login. Keep the oidc:
-# prefix when whoami shows it. Do not bind Nutanix_NKP_Devs here: that
+# Training group on sup-k8s-dkc01: oidc:Nutanix_NKP_ReadOnly.
+# Keep the oidc: prefix. Do not bind Nutanix_NKP_Devs here: that
 # group already has cluster-wide edit, and existing bindings stay unchanged.
 #
 # ClusterRole kvat-training-readonly and the view / readonly ClusterRoleBindings
@@ -47,7 +46,7 @@ roleRef:
 subjects:
   - apiGroup: rbac.authorization.k8s.io
     kind: Group
-    name: oidc:REPLACE_ME_TRAINING_GROUP
+    name: oidc:Nutanix_NKP_ReadOnly
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -62,7 +61,7 @@ roleRef:
 subjects:
   - apiGroup: rbac.authorization.k8s.io
     kind: Group
-    name: oidc:REPLACE_ME_TRAINING_GROUP
+    name: oidc:Nutanix_NKP_ReadOnly
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -79,4 +78,4 @@ roleRef:
 subjects:
   - apiGroup: rbac.authorization.k8s.io
     kind: Group
-    name: oidc:REPLACE_ME_TRAINING_GROUP
+    name: oidc:Nutanix_NKP_ReadOnly

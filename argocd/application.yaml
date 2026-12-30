@@ -1,7 +1,7 @@
 # Training Application for day2-demo. Consultant creates this; attendees do not.
 # Manual sync only: no syncPolicy.automated, no selfHeal, no automated prune.
 # Prune is an explicit option on a manual Sync by the Sync holder.
-# Fill TRAINING-REPO-URL and confirm targetRevision and the destination cluster.
+# targetRevision is main. Destination is the in-cluster API on sup-k8s-dkc01.
 # Path overlay matches this repo layout. This Application is applied on its own.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -15,7 +15,7 @@ metadata:
 spec:
   project: training-b
   source:
-    repoURL: TRAINING-REPO-URL
+    repoURL: https://github.com/rich-p-ai/kvat-day2-lab.git
     targetRevision: main
     path: overlay
   destination:
