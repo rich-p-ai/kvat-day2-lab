@@ -1,15 +1,16 @@
 #!/bin/sh
 # reset-lab.sh <namespace>
-# Deletes lab artifacts by label kvat-lab=true. Dry run first.
-# Never uses --all, never deletes a namespace, never deletes the baseline
-# (quota, LimitRange, NetworkPolicy, RBAC).
+# Deletes Day 2 lab artifacts by label kvat-lab=true,kvat-day2=true.
+# Dry run first. Never uses --all, never deletes a namespace, never
+# deletes the baseline (quota, LimitRange, NetworkPolicy, RBAC).
 #
-# For objects Argo CD manages, prefer Git revert plus a manual Sync with
-# Prune. Use this script for leftover lab artifacts and the GitOps-sign-in
-# fallback, after the Application is gone or paused.
+# For objects Argo CD manages, prefer a pull-request revert, then the
+# consultant cascade-deletes Application day2-demo and leaves the
+# AppProject. Use this script for leftover lab artifacts and the
+# GitOps-sign-in fallback, after the Application is gone.
 #
-# Night before: set RESET_LAB_ALLOWED_CONTEXT to the output of
-# kubectl config current-context on the training cluster.
+# Set RESET_LAB_ALLOWED_CONTEXT to the training cluster context:
+# sup-k8s-dkc01-admin@sup-k8s-dkc01
 set -eu
 
 NS="${1:?usage: reset-lab.sh <namespace>}"
@@ -33,10 +34,10 @@ esac
 
 # PodDisruptionBudgets are lab artifacts. The teacher's guide list is
 # all,pvc,cm,ingress; pdb is added so the sample PDB is removed with the rest.
-kubectl delete all,pvc,cm,ingress,pdb -l kvat-lab=true -n "$NS" --dry-run=server
+kubectl delete all,pvc,cm,ingress,pdb -l kvat-lab=true,kvat-day2=true -n "$NS" --dry-run=server
 printf 'Delete the objects listed above? Type yes: '
 read ANSWER
 [ "$ANSWER" = "yes" ] || { echo "Stopped."; exit 1; }
 
-kubectl delete all,pvc,cm,ingress,pdb -l kvat-lab=true -n "$NS"
+kubectl delete all,pvc,cm,ingress,pdb -l kvat-lab=true,kvat-day2=true -n "$NS"
 kubectl get all,pvc,cm,ingress,netpol,resourcequota,limitrange,pdb -n "$NS"

@@ -3,9 +3,10 @@
 # Keep the oidc: prefix. Do not bind Nutanix_NKP_Devs here: that
 # group already has cluster-wide edit, and existing bindings stay unchanged.
 #
-# ClusterRole kvat-training-readonly and the view / readonly ClusterRoleBindings
+# ClusterRole kvat-training-readonly and the readonly ClusterRoleBinding
 # match lab-a. Applying them again is safe if Day 1 already created them.
-# The new object is the training-b edit RoleBinding.
+# kvat-training-view is a RoleBinding in training-b, bound to ClusterRole view.
+# The other Day 2 object is the training-b edit RoleBinding.
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
@@ -34,9 +35,10 @@ rules:
     verbs: ["get", "list", "watch"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
+kind: RoleBinding
 metadata:
   name: kvat-training-view
+  namespace: training-b
   labels:
     kvat-lab: "true"
 roleRef:

@@ -51,6 +51,7 @@ spec:
       containers:
         - name: web
           image: kvat/day2-demo:1.0.0
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
           env:

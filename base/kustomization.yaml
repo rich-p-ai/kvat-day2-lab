@@ -2,3 +2,10 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - app.yaml
+# Day 2 lab artifacts. includeSelectors stays false so Deployment
+# matchLabels and Service selectors stay app=day2-demo only.
+labels:
+  - pairs:
+      kvat-lab: "true"
+      kvat-day2: "true"
+    includeSelectors: false
